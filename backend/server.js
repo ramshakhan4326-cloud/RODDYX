@@ -139,6 +139,12 @@ app.post("/api/bookings", async (req, res) => {
     }
 });
 
+// Check MongoDB URI
+if (!process.env.MONGO_URI) {
+    console.error("MONGO_URI is missing!");
+    process.exit(1);
+}
+
 // Connect MongoDB and start server
 mongoose.connect(process.env.MONGO_URI)
     .then(() => {
