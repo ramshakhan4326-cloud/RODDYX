@@ -6,6 +6,9 @@ import "./App.css";
 
 import logo from "./assets/logo.png";
 
+import { useState } from "react";
+import { v4 as uuidv4 } from "uuid";
+
 
 
 function App() {
@@ -13,6 +16,8 @@ function App() {
    const [page, setPage] = useState("home");
 
    const [showCustomerForm, setShowCustomerForm] = useState(false);
+   const [isSubmitting, setIsSubmitting] = useState(false);
+   const [bookingSaved, setBookingSaved] = useState(false);
 
 
 
@@ -191,48 +196,79 @@ function App() {
 
 
  
+
 const handleSubmit = async (e) => {
-  e.preventDefault();
+    e.preventDefault();
 
-  if (!validateForm()) return;
+    if (isSubmitting || bookingSaved) return;
 
-  try {
-    const response = await fetch("https://roddyx-backend.onrender.com/api/bookings", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        customerName: customer.name.trim(),
-        email: customer.email.trim(),
-        phone: customer.phone,
-        ticketCategory,
-        quantity
-      })
-    });
+    if (!validateForm()) return;
 
-    const data = await response.json();
+    setIsSubmitting(true);
 
-    if (!response.ok) {
-      throw new Error(data.message || "Booking failed.");
+    try {
+        // Reuse the same key if this booking request is retried
+        const idempotencyKey =
+            sessionStorage.getItem("roddyx_pending_booking_key") ||
+            uuidv4();
+
+        sessionStorage.setItem(
+            "roddyx_pending_booking_key",
+            idempotencyKey
+        );
+
+        const response = await fetch(
+            "https://roddyx-backend.onrender.com/api/bookings",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Idempotency-Key": idempotencyKey
+                },
+                body: JSON.stringify({
+                    customerName: customer.name.trim(),
+                    email: customer.email.trim(),
+                    phone: customer.phone,
+                    ticketCategory,
+                    quantity
+                })
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || "Booking failed.");
+        }
+
+        const booking = data.booking;
+
+        setBookingSaved(true);
+
+        // Clear the key after successful booking
+        sessionStorage.removeItem("roddyx_pending_booking_key");
+
+        alert(
+            `Booking saved successfully!\n\n` +
+            `Booking ID: ${booking.bookingId}\n` +
+            `Category: ${categoryNames[booking.ticketCategory]}\n` +
+            `Quantity: ${booking.quantity}\n` +
+            `Total persons: ${booking.attendeeCount}\n` +
+            `Total amount: ₹${Number(booking.totalAmount).toLocaleString("en-IN")}\n` +
+            `Payment status: ${booking.paymentStatus}`
+        );
+
+    } catch (error) {
+        alert("Booking error: " + error.message);
+
+    } finally {
+        setIsSubmitting(false);
     }
-
-    const booking = data.booking;
-
-    alert(
-      `Booking saved successfully!\n\n` +
-      `Booking ID: ${booking.bookingId}\n` +
-      `Category: ${categoryNames[booking.ticketCategory]}\n` +
-      `Quantity: ${booking.quantity}\n` +
-      `Total persons: ${booking.attendeeCount}\n` +
-      `Total amount: ₹${Number(booking.totalAmount).toLocaleString("en-IN")}\n` +
-      `Payment status: ${booking.paymentStatus}`
-    );
-
-  } catch (error) {
-    alert("Booking error: " + error.message);
-  }
 };
+
+
+
+
 
 
 
@@ -817,11 +853,17 @@ const handleSubmit = async (e) => {
 
 
 
-                           <button type="submit" className="continue-btn">
-
-                              PROCEED TO PAYMENT →
-
-                           </button>
+                           <button
+  type="submit"
+  className="continue-btn"
+  disabled={isSubmitting || bookingSaved}
+>
+  {isSubmitting
+    ? "PROCESSING..."
+    : bookingSaved
+      ? "BOOKING SUBMITTED ✓"
+      : "PROCEED TO PAYMENT →"}
+</button>
 
 
 

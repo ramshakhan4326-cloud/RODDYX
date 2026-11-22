@@ -10,6 +10,12 @@ const bookingSchema = new mongoose.Schema(
       default: () => "ROD-" + crypto.randomBytes(6).toString("hex").toUpperCase()
     },
 
+   idempotencyKey: {
+    type: String,
+    unique: true,
+    sparse: true
+    },
+
     customerName: {
       type: String,
       required: true,
@@ -80,8 +86,8 @@ const bookingSchema = new mongoose.Schema(
 
     ticketStatus: {
       type: String,
-      enum: ["valid", "used"],
-      default: "valid"
+      enum: ["pending", "valid", "used"],
+      default: "pending"
     },
 
     scannedAt: {

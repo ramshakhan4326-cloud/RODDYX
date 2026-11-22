@@ -8,7 +8,9 @@ const Booking = require("./models/Booking");
 
 const app = express();
 
-app.use(cors());
+app.use(cors({
+    origin: "https://roddyx.netlify.app"
+}));
 app.use(express.json());
 
 // Ticket prices controlled by backend
@@ -96,6 +98,39 @@ app.post("/api/bookings", async (req, res) => {
             });
         }
 
+        // Get idempotency key
+        const idempotencyKey = req.get("Idempotency-Key");
+
+        if (
+            typeof idempotencyKey !== "string" ||
+            !/^[a-f0-9-]{36}$/i.test(idempotencyKey)
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "A valid booking request key is required."
+            });
+        }
+
+        // Check whether this request was already processed
+        const existingBooking = await Booking.findOne({
+            idempotencyKey
+        });
+
+        if (existingBooking) {
+            return res.status(200).json({
+                success: true,
+                message: "Booking already exists.",
+                booking: {
+                    bookingId: existingBooking.bookingId,
+                    ticketCategory: existingBooking.ticketCategory,
+                    quantity: existingBooking.quantity,
+                    attendeeCount: existingBooking.attendeeCount,
+                    totalAmount: existingBooking.totalAmount,
+                    paymentStatus: existingBooking.paymentStatus
+                }
+            });
+        }
+
         // Calculate price on backend
         const ticketPrice = ticketPrices[ticketCategory];
         const totalAmount = ticketPrice * quantity;
@@ -105,6 +140,7 @@ app.post("/api/bookings", async (req, res) => {
 
         // Save booking in MongoDB
         const booking = await Booking.create({
+            idempotencyKey,
             customerName: customerName.trim(),
             email: email.trim().toLowerCase(),
             phone,
@@ -113,7 +149,8 @@ app.post("/api/bookings", async (req, res) => {
             attendeeCount,
             ticketPrice,
             totalAmount,
-            paymentStatus: "pending"
+            paymentStatus: "pending",
+            ticketStatus: "pending"
         });
 
         return res.status(201).json({
@@ -131,6 +168,34 @@ app.post("/api/bookings", async (req, res) => {
 
     } catch (error) {
         console.error("Booking Error:", error);
+
+        // Handle simultaneous duplicate requests
+        if (error.code === 11000) {
+            try {
+                const key = req.get("Idempotency-Key");
+
+                const existingBooking = await Booking.findOne({
+                    idempotencyKey: key
+                });
+
+                if (existingBooking) {
+                    return res.status(200).json({
+                        success: true,
+                        message: "Booking already exists.",
+                        booking: {
+                            bookingId: existingBooking.bookingId,
+                            ticketCategory: existingBooking.ticketCategory,
+                            quantity: existingBooking.quantity,
+                            attendeeCount: existingBooking.attendeeCount,
+                            totalAmount: existingBooking.totalAmount,
+                            paymentStatus: existingBooking.paymentStatus
+                        }
+                    });
+                }
+            } catch (lookupError) {
+                console.error("Duplicate lookup error:", lookupError);
+            }
+        }
 
         return res.status(500).json({
             success: false,
@@ -158,4 +223,5 @@ mongoose.connect(process.env.MONGO_URI)
     })
     .catch((error) => {
         console.error("MongoDB Connection Failed:", error.message);
+        process.exit(1);
     });
