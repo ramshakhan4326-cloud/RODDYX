@@ -197,7 +197,7 @@ const handleSubmit = async (e) => {
   if (!validateForm()) return;
 
   try {
-    const response = await fetch("http://localhost:5000/api/bookings", {
+    const response = await fetch("https://roddyx-backend.onrender.com/api/bookings", {
       method: "POST",
       headers: {
         "Content-Type": "application/json"
