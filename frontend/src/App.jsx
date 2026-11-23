@@ -6,6 +6,8 @@ import logo from "./assets/logo.png";
 
 import { useState } from "react";
 import { v4 as uuidv4 } from "uuid";
+import { load } from "@cashfreepayments/cashfree-js";
+import djAjaPoster from "./assets/DJ Aja_ Red Lights, Big Beats-2.png";
 
 
 
@@ -43,7 +45,7 @@ function App() {
 
    const ticketPrices = {
 
-      men: 1500,
+      men: 1200,
 
       women: 1000,
 
@@ -216,7 +218,7 @@ const handleSubmit = async (e) => {
         );
 
         const response = await fetch(
-            "https://roddyx-backend.onrender.com/api/bookings",
+            "http://localhost:5000/api/bookings",
             {
                 method: "POST",
                 headers: {
@@ -240,21 +242,54 @@ const handleSubmit = async (e) => {
         }
 
         const booking = data.booking;
+        sessionStorage.setItem(
+    "roddyx_pending_booking_id",
+    booking.bookingId
+);
+        const paymentResponse = await fetch(
+      "http://localhost:5000/api/payments/create-order",
+    {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            bookingId: booking.bookingId
+        })
+    }
+);
 
-        setBookingSaved(true);
+const paymentData = await paymentResponse.json();
+
+if (!paymentResponse.ok) {
+    throw new Error(
+        paymentData.message || "Payment order creation failed."
+    );
+}
+
+const cashfree = await load({
+    mode: "sandbox"
+});
+
+await cashfree.checkout({
+    paymentSessionId: paymentData.paymentSessionId,
+    redirectTarget: "_self"
+});
+
+      //   setBookingSaved(true);
 
         // Clear the key after successful booking
-        sessionStorage.removeItem("roddyx_pending_booking_key");
+        
 
-        alert(
-            `Booking saved successfully!\n\n` +
-            `Booking ID: ${booking.bookingId}\n` +
-            `Category: ${categoryNames[booking.ticketCategory]}\n` +
-            `Quantity: ${booking.quantity}\n` +
-            `Total persons: ${booking.attendeeCount}\n` +
-            `Total amount: ₹${Number(booking.totalAmount).toLocaleString("en-IN")}\n` +
-            `Payment status: ${booking.paymentStatus}`
-        );
+      //   alert(
+      //       `Booking saved successfully!\n\n` +
+      //       `Booking ID: ${booking.bookingId}\n` +
+      //       `Category: ${categoryNames[booking.ticketCategory]}\n` +
+      //       `Quantity: ${booking.quantity}\n` +
+      //       `Total persons: ${booking.attendeeCount}\n` +
+      //       `Total amount: ₹${Number(booking.totalAmount).toLocaleString("en-IN")}\n` +
+      //       `Payment status: ${booking.paymentStatus}`
+      //   );
 
     } catch (error) {
         alert("Booking error: " + error.message);
@@ -355,11 +390,11 @@ const handleSubmit = async (e) => {
 
                      <div className="details">
 
-                        <p>📅 &nbsp; Saturday, 21 November 2026</p>
+                        <p>📅 &nbsp; Saturday, 28 November 2026</p>
 
                         <p>🕗 &nbsp; 7:00 PM onwards</p>
 
-                        <p>📍 &nbsp; Ranchi, Jharkhand</p>
+                        <p>📍 &nbsp; Loop gastropub, 8th Floor (Rooftop), Eastern Mall (Pantaloons Dangratoli Chowk, Lalpur, Ranchi, Jharkhand 834001</p>
 
                      </div>
 
@@ -400,6 +435,51 @@ const handleSubmit = async (e) => {
                   </section>
 
                </main>
+
+
+
+<main className="event-container dj-event-container">
+
+    <div className="event-poster dj-poster">
+        <img
+            src={djAjaPoster}
+            alt="DJ AJA - Live DJ Performance"
+        />
+    </div>
+
+    <section className="event-info">
+        <p className="category">SPECIAL ARTIST</p>
+
+        <h2>DJ Night</h2>
+
+        <p className="description">
+            Get ready for an electrifying night!
+            Experience an incredible live DJ performance
+            featuring DJ AJA at LOOP.
+        </p>
+
+        <div className="details">
+            <p>🎧 &nbsp; Featuring DJ AJA</p>
+            <p>🎵 &nbsp; Live DJ Performance</p>
+            <p>📍 &nbsp; LOOP</p>
+        </div>
+
+        <div className="tags">
+            <span>DJ Night</span>
+            <span>Live Performance</span>
+            <span>Entertainment</span>
+        </div>
+
+        <div className="booking-bar">
+            <div>
+                <small>ARTIST FEATURE</small>
+                <h2>DJ AJA</h2>
+            </div>
+        </div>
+    </section>
+
+</main>
+
 
 
 
@@ -453,7 +533,7 @@ const handleSubmit = async (e) => {
 
                            <h1>Choose Your Experience</h1>
 
-                           <p>Select your ticket category for Live Music Night.</p>
+                           <p>Join us on 28 November 2026 at LOOP, Ranchi.</p>
 
                         </div>
 
@@ -467,41 +547,26 @@ const handleSubmit = async (e) => {
 
                            {[
 
-                              {
+                            
+    {
+        id: "men",
+        name: "MEN",
+        price: 1200,
+        description: "Single entry · ₹500 food redeemable"
+    },
+    {
+        id: "women",
+        name: "WOMEN",
+        price: 1000,
+        description: "Single entry · ₹500 food redeemable"
+    },
+    {
+        id: "couple",
+        name: "COUPLE",
+        price: 2000,
+        description: "2 persons · ₹1,000 food redeemable"
+    }
 
-                                 id: "men",
-
-                                 name: "MEN",
-
-                                 price: 1500,
-
-                                 description: "Single entry · 1 person"
-
-                              },
-
-                              {
-
-                                 id: "women",
-
-                                 name: "WOMEN",
-
-                                 price: 1000,
-
-                                 description: "Single entry · 1 person"
-
-                              },
-
-                              {
-
-                                 id: "couple",
-
-                                 name: "COUPLE",
-
-                                 price: 2000,
-
-                                 description: "Entry for 2 persons"
-
-                              }
 
                            ].map((ticket) => (
 
@@ -557,45 +622,6 @@ const handleSubmit = async (e) => {
 
                         </section>
 
-
-
-                        <section className="offer-box">
-
-                           <div className="offer-top">
-
-                              <span className="offer-percent">50%</span>
-
-                              <div>
-
-                                 <p className="offer-kicker">EXCLUSIVE EVENT OFFER</p>
-
-                                 <h2>OFF ON FOOD & BEVERAGES</h2>
-
-                              </div>
-
-                           </div>
-
-
-
-                           <p>
-
-                              Get a discount coupon worth 50% of your ticket price
-
-                              on Food & Beverages at the event.
-
-                           </p>
-
-
-
-                           <small>
-
-                              Collect your coupon at the event venue.
-
-                              Terms and conditions apply.
-
-                           </small>
-
-                        </section>
 
 
 

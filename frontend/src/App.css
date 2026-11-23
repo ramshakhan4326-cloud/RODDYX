@@ -678,3 +678,46 @@ footer small {
     font-size: 29px;
   }
 }
+
+
+
+
+/* DJ AJA EVENT CARD */
+
+.dj-event-container {
+    margin-top: 30px;
+    padding-top: 55px;
+    border-top: 1px solid #242424;
+}
+
+.dj-poster {
+    padding: 0;
+    overflow: hidden;
+    min-height: 480px;
+    background: #100000;
+}
+
+.dj-poster img {
+    width: 100%;
+    height: 100%;
+    min-height: 480px;
+    object-fit: cover;
+    display: block;
+    border-radius: 12px;
+}
+
+.dj-event-container .event-info h2 {
+    color: #fff;
+}
+
+@media (max-width: 700px) {
+    .dj-event-container {
+        margin-top: 35px;
+        padding-top: 35px;
+    }
+
+    .dj-poster,
+    .dj-poster img {
+        min-height: 400px;
+    }
+}
