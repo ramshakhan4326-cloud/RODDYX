@@ -78,6 +78,36 @@ const bookingSchema = new mongoose.Schema(
       default: null
     },
 
+    cashfreeOrderId: {
+  type: String,
+  default: null,
+  unique: true,
+  sparse: true
+},
+
+cashfreePaymentId: {
+  type: String,
+  default: null
+},
+
+paidAt: {
+  type: Date,
+  default: null
+},
+
+
+ticketEmailStatus: {
+  type: String,
+  enum: ["pending", "sending",  "sent", "failed"],
+  default: "pending"
+},
+
+ticketEmailSentAt: {
+  type: Date,
+  default: null
+},
+
+
     qrToken: {
       type: String,
       unique: true,
